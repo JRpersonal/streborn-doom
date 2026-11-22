@@ -4,7 +4,7 @@ The original DOOM (shareware 1.9) on a Bose SoundTouch speaker: drawn on the spe
 
 This is a side project of [STR (SoundTouch Reborn)](https://github.com/JRpersonal/streborn), which keeps these speakers working after Bose switched off their cloud. **DOOM is not part of STR** and is never installed by it. It is here for people who want to try it.
 
-[video]
+<p align="center"><img width="720" alt="DOOM's demo on a SoundTouch Portable's display, read straight from the panel" src="docs/doom-on-portable.png" /></p>
 
 ## What you need
 
