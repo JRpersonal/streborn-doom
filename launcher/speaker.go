@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/ssh"
@@ -46,12 +47,9 @@ type shell struct{ c *ssh.Client }
 // connect opens SSH through STR's own switch for it, then logs in. The
 // speaker's root account has no password; that is the firmware's, not ours.
 func connect(host string, info agentInfo) (*shell, error) {
-	c := &http.Client{Timeout: 10 * time.Second}
-	resp, err := c.Post(fmt.Sprintf("http://%s:%d/api/agent/enable-ssh", host, info.port), "text/plain", nil)
-	if err != nil {
+	if err := enableSSH(fmt.Sprintf("http://%s:%d", host, info.port)); err != nil {
 		return nil, fmt.Errorf("could not ask the speaker to open SSH: %w", err)
 	}
-	resp.Body.Close()
 	cfg := &ssh.ClientConfig{
 		User: "root",
 		Auth: []ssh.AuthMethod{
@@ -79,6 +77,22 @@ func connect(host string, info agentInfo) (*shell, error) {
 		time.Sleep(time.Second)
 	}
 	return nil, fmt.Errorf("SSH to the speaker failed: %w", last)
+}
+
+// enableSSH asks STR's agent at base (http://host:port) to start sshd. STR
+// v1.17.0 and later accept this POST only as JSON (anything else gets 415);
+// older agents ignore the body, so an empty JSON object works for both.
+func enableSSH(base string) error {
+	c := &http.Client{Timeout: 10 * time.Second}
+	resp, err := c.Post(base+"/api/agent/enable-ssh", "application/json", strings.NewReader("{}"))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnsupportedMediaType {
+		return fmt.Errorf("the speaker refused the request (%s)", resp.Status)
+	}
+	return nil
 }
 
 func (s *shell) Close() { s.c.Close() }
